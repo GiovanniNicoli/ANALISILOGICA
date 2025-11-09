@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Analisi Logica: Il Gioco dei Complementi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+      h1, h2, h3 {
+        font-family: 'Playfair Display', serif;
+      }
+      .perspective-1000 {
+        perspective: 1000px;
+      }
+      .transform-style-3d {
+        transform-style: preserve-3d;
+      }
+      .backface-hidden {
+        backface-visibility: hidden;
+      }
+      .rotate-y-180 {
+        transform: rotateY(180deg);
+      }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-slate-100">
+    <div id="app-container" class="min-h-screen flex items-center justify-center p-4">
+        <main id="app" class="container mx-auto max-w-3xl bg-white rounded-2xl shadow-2xl p-4 md:p-6 my-8">
+            <!-- App content will be rendered here -->
+        </main>
+    </div>
+
+    <script type="module">
+        const COMPLEMENTS_DATA = [
+          { id: 1, name: "Oggetto", keyQuestion: "Chi? Che cosa?", preposition: "Non introdotto da alcuna preposizione", examples: ["Silvia sfoglia <una rivista>", "La cara Marisa sfoglia <il giornale>", "Domani, alla fine della lezione, prenderò <la bicicletta>", "La sorella di Francesco osserva <le paperelle> nello stagno", "Marcello ha nominato <Leonardo> capitano della squadra di tennis", "Guardo <la mia squadra> del cuore, tutte le domeniche", "Il gelato? <Lo> mangio volentieri", "Quanto a capelli, <li> ho sicuramente più lunghi di Luca", "<Il gelato> al pistacchio sta mangiando Lucia", "<Cosa> mi dai?", "Tu <mi> fai morire dal ridere!", "Quel cucchiaio, me <lo> dai?"], explanation: "Indica l'elemento (persona, animale o cosa) su cui ricade direttamente l'azione espressa dal verbo transitivo." },
+          { id: 2, name: "Di specificazione", keyQuestion: "Di chi? Di che cosa?", preposition: "di (semplice e articolata)", examples: ["Il libro <di Marco> è rovinato", "Le ruote <della bici> sono sgonfie", "Il cane <di mia sorella> è di origine ungherese", "Ho conservato lo scontrino <del parcheggio> all'interno della tasca del cappotto", "Alla piccola sorellina <di Luca> è stato dato il nome di Maria"], explanation: "Precisa o specifica il significato del nome da cui dipende, rispondendo alla domanda 'di chi?' o 'di che cosa?'." },
+          { id: 3, name: "Di denominazione", keyQuestion: "Di quale nome?", preposition: "di (semplice e articolata)", examples: ["La città <di Roma> è la capitale d'Italia", "Il mese <di Maggio> è il mio preferito", "La città <di Parma> è tra le più belle d'Italia", "Il mese <di Febbraio> è tra i più freddi dell'anno", "Alla piccola sorellina di Luca è stato dato il nome <di Maria>", "La festa <di Halloween> cade il 31 ottobre"], explanation: "Determina con un nome proprio un nome comune geografico o di altro tipo." },
+          { id: 4, name: "Partitivo", keyQuestion: "Tra chi? Tra che cosa?", preposition: "di (semplice e articolata), tra, fra", examples: ["Uno <tra voi> dovrà accompagnarmi", "Molti <degli studenti> hanno superato l'esame", "Leonardo, per quanto riguarda la scrittura, è tra i più bravi <della classe>", "Uno <dei miei compagni> è stato eletto rappresentante di classe", "Francesco è il secondo <tra i miei migliori amici>", "Marco ha dato il libro a una <delle mie sorelle>", "Uno <dei ladri> aveva proprio la tua stessa identica voce", "Questa è una <di quelle cose> che mi fanno proprio arrabbiare", "Sette <tra i voti> che hai preso sono insufficienti"], explanation: "Indica un insieme o un tutto di cui si considera solo una parte." },
+          { id: 5, name: "Di paragone", keyQuestion: "Più/meno di chi?, di che cosa? Come chi/come che cosa?", preposition: "di, a (semplici e articolate), che, come, quanto", examples: ["Pietro è più alto <di Fabio>", "Sei veloce <come il vento>", "Micheal Jordan era più forte <di Lebron James>", "L'altezza di Leonardo è minore <della mia>", "Hai comprato un libro dello stesso colore <del mio>", "Mangio la frutta più volentieri <del gelato>", "Quanto a capelli, li ho sicuramente più lunghi <di Luca>"], explanation: "Indica il secondo termine di un confronto o paragone. È introdotto da un comparativo di maggioranza, minoranza o uguaglianza.", note: "ATTENZIONE: Indica sempre il *secondo* termine di paragone. Non confonderlo con il complemento partitivo, che indica una parte di un tutto." },
+          { id: 6, name: "Di termine", keyQuestion: "A chi? A che cosa?", preposition: "a (semplice e articolata)", examples: ["Porgi i miei saluti <alla zia>", "Ho dato il libro <a Luca>", "<Mi> piace la frutta secca", "Ho consegnato tutte le mie memorie <al giudice> della corte suprema", "<Mi> sembra proprio una bella idea la tua", "Abbiamo dato una bella rinfrescata <alla staccionata> del giardino", "<Ai tuoi fratelli> proprio non piacciono le castagne", "Luca <mi> sembra proprio simpatico", "<Mi> dai i nervi", "Quel cucchiaio, <me> lo dai?"], explanation: "Indica la persona, l'animale o la cosa a cui è destinata o rivolta l'azione." },
+          { id: 7, name: "D'agente o di causa efficiente", keyQuestion: "Da chi? Da che cosa?", preposition: "da (semplice e articolata)", examples: ["Cesare fu ucciso <da Bruto e Cassio>", "L'albero fu abbattuto <dal vento>", "Quella penna mi è stata regalata <dai miei amici>", "Il ponte della nave è stato completamente rovinato <dall'incendio> che è scoppiato la scorsa primavera", "Mi sebra di essere stato convocato <dalla preside> solo una volta in tutta la mia carriera"], explanation: "Indica chi (agente) o che cosa (causa efficiente) compie l'azione in una frase alla forma passiva.", note: "ATTENZIONE: Questo complemento si trova solo ed esclusivamente in frasi con il verbo alla forma passiva!" },
+          { id: 8, name: "Di stato in luogo", keyQuestion: "Dove? In che luogo?", preposition: "In, a, da, tra, su, presso, sopra, sotto, vicino a...", examples: ["Abito <a Pesaro>", "Il libro è <sul tavolo>", "Le carte sono state nascoste <nel cassetto> del tavolo di legno", "Le foglie <nel prato> sono di un colore giallastro", "Non ho visto la penna di cui mi parlavi <sotto il tavolo> della cucina", "<A Los Angeles> si può ammirare uno dei tramonti più belli del mondo", "Quando abitavo <a Bassano> mi ricordo che avevo un amico che si chiamava Leonadro"], explanation: "Indica il luogo in cui si trova qualcuno o qualcosa, o in cui avviene un'azione." },
+          { id: 9, name: "Di moto a luogo", keyQuestion: "Verso dove? Verso quale luogo?", preposition: "a, in, per, su, da, verso, oltre", examples: ["Vado <a scuola> tutti i giorni con la mia bicicletta", "Partiremo <per Parigi> questa domenica o la prossima", "Andrò direttamente <a casa> una volta uscito da scuola", "Credo che andrò <al cinema> la sera del mio compleanno", "Hai portato tu i vestiti <in discarica>?", "Il gatto è entrato dalla finestra del bagno e poi è sgattaiolato <in cucina>"], explanation: "Indica il luogo verso il quale è diretta un'azione o un movimento." },
+          { id: 10, name: "Di moto da luogo", keyQuestion: "Da dove? Da quale luogo?", preposition: "da, di (semplice e articolata), da qui, da lassù, da là...", examples: ["Parto <da casa> alle 5.", "Sono uscito <dalla stanza> e ho trovato tutto il pavimento allagato", "<Da casa mia> ci vogliono 3 ore per arrivare a Roma"], explanation: "Indica il luogo da cui ha origine un'azione o un movimento." },
+          { id: 11, name: "Di moto per luogo", keyQuestion: "Per dove? Per quale luogo?", preposition: "per, da, tra, in, attraverso, in mezzo...", examples: ["È passato <per i campi> il trattore di Gianluca", "Il gatto è entrato <dalla finestra> del bagno e poi è sgattaiolato in cucina", "Il pallone è passato proprio <tra le gambe> del portiere", "E' più probabile che un cammello passi <per la cruna> di un ago che un ricco entri in paradiso", "Sono passato <da casa tua> nel mio traggitto verso la palestra, ma non ti ho trovato"], explanation: "Indica il luogo attraverso il quale avviene un passaggio o un movimento." },
+          { id: 12, name: "Di origine o provenienza", keyQuestion: "Da chi? da dove? da che cosa?", preposition: "da, di (semplice e articolata)", examples: ["Il Tevere nasce <dal Monte Fumaiolo>", "Discende <da una nobile famiglia>", "Quel cane viene <dal canile> della tua città", "Vengo <da Roma> e sono un pittore"], explanation: "Indica l'origine, la provenienza o la discendenza di qualcuno o qualcosa." },
+          { id: 13, name: "Di allontanamento o separazione", keyQuestion: "Da chi? da che cosa? da dove?", preposition: "da (semplice e articolata)", examples: ["L'arbitro allontanò il giocatore <dal campo>", "Mi sono separato <dai miei amici>", "Separiamo lo scherzo <dallo studio>", "Mi allontanai di corsa <dalla rotaia>, giusto in tempo per evitare il passaggio del treno", "Se versi dell'olio in un bicchiere, vedrai che in poco tempo si separa <dall'acqua>"], explanation: "Indica da chi o da che cosa ci si allontana o ci si separa." },
+          { id: 14, name: "Di tempo determinato", keyQuestion: "Quando? In quale momento?", preposition: "a, di, con, su, in, per, entro, durante, circa, dopo di...", examples: ["Esco di casa <alle ore 8.00>", "Ci vedremo <domani>", "<Tutti i giorni> trovo del tempo per giocare e stare con gli amici", "<Ieri sera> ho guardato un bel film che davano in TV", "Mi sembra di averti visto <intorno alle 8> il giorno dell'omicidio", "Ci vediamo <alle 17>, mi raccomando sii puntuale"], explanation: "Indica il momento preciso in cui avviene un'azione." },
+          { id: 15, name: "Di tempo continuato", keyQuestion: "Quando? Per quanto tempo?", preposition: "da, per, in, oltre, durante, a lungo...", examples: ["Laura ha pianto <per ore>", "Ho studiato <tutto il giorno>", "Ho ascoltato la stessa canzone <per tutto il traggitto>", "Ti ascolterei parlare di storia <per giorni interi>", "<Per anni> ho pensato che per andare a scuola non servisse studiare così tanto. Mi sbagliavo"], explanation: "Indica la durata di un'azione nel tempo."},
+          { id: 16, name: "Di mezzo o strumento", keyQuestion: "per mezzo di chi?/di che cosa?", preposition: "di, a, da, per con, per mezzo di, attraverso...", examples: ["Vengo a scuola tutti i giorni <col tram>", "Scrivo <con la penna blu> solo quando devo dire qualcosa di falso", "Ho schiacciato tutte le zanzare <con la nuova paletta> che  mi hai regalato", "Ho paura di aver fatto un disastro <con quel pennello>", "Mi sembra proprio di aver colpito il piccione <con il mio sguardo laser>", "Hai mangiato il budino <con la mia forchetta?>"], explanation: "Indica la persona, l'animale o la cosa per mezzo della quale si compie un'azione." },
+          { id: 17, name: "Di modo o maniera", keyQuestion: "Come? In che modo? In che maniera?", preposition: "di, a, in, con, per, secondo, al modo di...", examples: ["Vi prego di intervenire <con ordine>", "Camminava <lentamente>, cerca di ritardare il più possibile il momento della verità", "<Con calma> mi avvicinai alla porta per ascoltare meglio la conversazione", "Ho pensato <furbescamente> di intrufolarmi dal seminterrato per arrivare più velocemente alla sala macchine", "Tocca <piano> sullo schermo per vedere l'immagine"], explanation: "Indica il modo o la maniera in cui si svolge un'azione.", note: "ATTENZIONE: La modalità descritta si riferisce sempre al verbo (all'azione), a differenza dei complementi predicativi che si riferiscono al soggetto o all'oggetto." },
+          { id: 18, name: "Di causa", keyQuestion: "Perché? Per quale motivo? A causa di che cosa?", preposition: "per, di, a, da, con, a causa di, a motivo di...", examples: ["<Per una brutta influenza> ho perso la festa", "Tremo <di paura>", "Ho pianto tutta la notte <per il brutto voto>", "Domani andrò dal dentista <per questa carie>", "<Per la pioggia> ho dovuto rimandare tutto il programma della giornata", "<Per quella marachella> sono stato bocciato"], explanation: "Indica la causa o il motivo per cui avviene un'azione." },
+          { id: 19, name: "Di fine o scopo", keyQuestion: "Perché? Per quale scopo/motivo?", preposition: "di, a, da, in, per, al fine di, allo scopo di...", examples: ["Ci siamo impegnati <per l'esame>", "Studio <per imparare>", "Ho studiamo tutta la notte e mi sono impegnato <per un bel voto>", "<Per il cinema> è meglio prenotare i biglietti con sufficiente anticipo", "Ho acquistato un paio di scarpe nuove <per la festa>"], explanation: "Indica il fine o lo scopo per cui si compie un'azione." },
+          { id: 20, name: "Di compagnia e unione", keyQuestion: "Con chi?/insieme a chi? Con che cosa?/insieme a cosa?", preposition: "con, insieme con, in compagnia di", examples: ["Vado a scuola <con Luigi>", "Vengo a scuola <con lo zaino>", "Mi sposerò <con Fabrizia>", "Mi sono vestito <con una cintura blu>", "Verrò al cinema <insieme a Maurizio>"], explanation: "Indica la persona (compagnia) o la cosa (unione) insieme alla quale si compie un'azione.", note: "ATTENZIONE: Compagnia se si riferisce a un essere vivente, unione se si riferisce ad una cosa. Non confondere con il complemento di mezzo."},
+          { id: 21, name: "Di argomento", keyQuestion: "Di quale argomento? Di chi? di che cosa?", preposition: "di, su (semplici e articolate), circa, sopra, a proposito di...", examples: ["Abbiamo parlato <di politica>", "Ho letto un libro <sulla storia>", "Abbiamo parlato tutta la notte <di te>", "Dobbiamo prepare velocemente la verifica di storia <sugli egizi>", "La lezione <sui complementi> è un sacco divertente"], explanation: "Indica l'argomento di cui si parla o si scrive.", note: "ATTENZIONE: non confondere con il complemento di Limitazione: Il complemento di argomento indica di cosa si parla o si scrive (domanda: di che argomento?, su che cosa?), mentre il complemento di limitazione definisce i limiti entro cui vale un'affermazione (domanda: limitatamente a che cosa? solo su che cosa?"}, 
+          { id: 22, name: "Di qualità", keyQuestion: "Con quali qualità? Con quali caratteristiche?", preposition: "di, a, da (semplici e articolate), con", examples: ["Eva ha indossato per la festa un abito <a righine>", "Un uomo <dai capelli biondi> è entrato in negozio tutto trafelato", "Un bambino <di colore verde> arrivò dallo spazio", "Una cioccolata <con i controfiocchi> ecco di cosa ci sarebbe bisogno"], explanation: "Indica una qualità o una caratteristica fisica o morale di qualcuno o qualcosa." },
+          { id: 23, name: "Di età", keyQuestion: "A che età? Di quanti anni?", preposition: "di, su, a, intorno a, all'età di...", examples: ["Ho conosciuto un simpatico signore <di 67 anni>", "Un bambino <della mia età> è in grado di leggere libri anche molto complessi", "<A 5 anni>, sapevo già leggere e scrivere"], explanation: "Indica l'età di una persona, di un animale o di una cosa." },
+          { id: 24, name: "Di colpa", keyQuestion: "Di quale colpa? per quale colpa?", preposition: "di, da (semplici e articolate), per", examples: ["Il soldato fu accusato <di tradimento>"], explanation: "Indica la colpa o il reato per cui qualcuno è accusato o condannato." },
+          { id: 25, name: "Di pena", keyQuestion: "A quale pena? Con quale pena?", preposition: "a, di (semplici e articolate), con...", examples: ["Fu condannato <all'esilio>", "Il negoziante è stato multato <di 200 euro>", "Il prigioniero fu condannato <alla sedia elettrica>"], explanation: "Indica la pena alla quale qualcuno è condannato." },
+          { id: 26, name: "Di limitazione", keyQuestion: "Limitatamente a cosa? Relativamente a cosa? Solo su che cosa?", preposition: "di, in a, in quanto a, in fatto di, rispetto a", examples: ["Gigi è bravo <in italiano>", "Leonardo, <per quanto riguarda la scrittura>, è tra i più bravi della classe", "Mariello è fortissimo <in ginnastica>", "<Rispetto a questo argomento> non possiamo che essere d'accordo"], explanation: "Indica l'ambito o il campo in cui è valido ciò che si afferma.", note: "ATTENZIONE: non confondere con il complemento di ARGOMENTO: Il complemento di LIMITAZIONE definisce i limiti entro cui vale un'affermazione (domanda: limitatamente a che cosa? solo su che cosa?, ESEMPIO: LEONARDO è il più bravo di tutti, IN ITALIANO - Leo è il più bravo della classe ma SOLO se parliamo della materia ITALIANO"},
+          { id: 27, name: "Di vantaggio e svantaggio", keyQuestion: "A vantaggio di chi? Di che cosa? A danno di chi? Di che cosa?", preposition: "per, in favore di, in difesa di, contro, a danno di...", examples: ["Mauro si è battuto <in difesa del compagno>", "Questo va <a tuo danno>", "Ho fatto tutta questa fatica solo <per te>", "<Contro di me> non ci sono prove", "<In tua difesa>, non ci sono elementi che ti posizionano sul luogo del delitto"], explanation: "Indica la persona o la cosa a vantaggio o a svantaggio della quale si compie un'azione." },
+          { id: 28, name: "Di abbondanza e privazione", keyQuestion: "Di che cosa abbonda? Di che cosa è privo?", preposition: "di (semplici e articolate), senza...", examples: ["Ho la borsa piena <di caramelle>", "È un uomo <privo di scrupoli>", "Ho gli occhi <pieni di lacrime>", "Mi hai lasciato <senza parole>"], explanation: "Indica ciò di cui si abbonda o si è privi." },
+          { id: 29, name: "Di materia", keyQuestion: "Di quale materiale, di cosa è fatto?", preposition: "di, in", examples: ["Maria mi regalerà un braccialetto <d'oro>", "Ho comprato questa nuova cintura <di pelle>", "Il balsamo <di eucalipto> è un toccasana per il raffreddore"], explanation: "Indica la materia di cui è fatta una cosa." },
+          { id: 30, name: "Predicativo del soggetto", keyQuestion: "Come? In che modo? (riferito al soggetto)", preposition: "Nessuna preposizione specifica, si lega al verbo", examples: ["Luca è nominato <capitano> della squadra da Leonardo.", "Maria è considerata <una brava persona> da tutti.", "Uno dei miei compagni è stato eletto <rappresentante di classe>", "Luca sembra <bravissimo> ma invece è un mascalzone", "Sono stato chiamato <nanetto> per tutta una vita"], explanation: "È un nome o un aggettivo che completa il significato del verbo, predicando una qualità o una condizione del soggetto. Si trova con verbi copulativi (SEMBRARE - APPARIRE) o con verbi appellativi, elettivi, estimativi, effettivi usati alla forma PASSIVA.", note: "ATTENZIONE: Si riferisce sempre al soggetto della frase (e non al verbo). Si trova tipicamente con verbi alla forma passiva." },
+          { id: 31, name: "Predicativo dell'oggetto", keyQuestion: "Come? In che modo? (riferito all'oggetto)", preposition: "Nessuna preposizione specifica, si lega al verbo", examples: ["Luca nomina Leonardo <capitano> della squadra.", "I giudici hanno reputato l'imputato <colpevole>.", "Mi hanno chiamato <Pollo> per tutte le scuole medie", "Ritengo Luca <un grande amico>"], explanation: "È un nome o un aggettivo che completa il significato del verbo, predicando una qualità o una condizione del complemento oggetto. Si trova con verbi transitivi appellativi, elettivi, estimativi ed effettivi alla forma attiva.", note: "ATTENZIONE: Si riferisce sempre al complemento oggetto (e non al verbo). Si trova con verbi alla forma attiva." },
+          { id: 32, name: "Concessivo", keyQuestion: "Nonostante chi? Nonostante che cosa?", preposition: "nonostante, malgrado, a dispetto di", examples: ["È uscito <nonostante la pioggia>", "Ha continuato a lavorare <malgrado la stanchezza>", "<A dispetto della fatica> sono riuscito a fare il mio record nella maratona", "<Nonostante tutto>, Giovanni è il mio miglior amico"], explanation: "Indica la persona o la circostanza nonostante la quale si verifica l'azione espressa dal verbo." }
+        ];
+
+        const ICONS = {
+            home: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>`,
+            arrowLeft: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h17" /></svg>`,
+            arrowRight: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>`,
+            refresh: `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h5M20 20v-5h-5M4 4l1.5 1.5A9 9 0 0120.5 15M20 20l-1.5-1.5A9 9 0 003.5 9" /></svg>`,
+            check: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>`,
+            x: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>`,
+        };
+
+        // --- State Management ---
+        let state = {
+            gameMode: 'menu', // 'menu', 'flashcards', 'association_question', 'association_sentence', 'guess_complement'
+            studyMode: 'normal', // 'normal', 'reverse'
+            flashcard: {
+                shuffledComplements: [],
+                currentIndex: 0,
+                isFlipped: false,
+            },
+            game: {
+                round: null,
+                selectedAnswerId: null,
+                isAnswered: false,
+                score: 0,
+                isCorrect: null,
+                isFinished: false,
+                mistakes: {},
+                mode: 'question', // 'question', 'sentence'
+            }
+        };
+
+        // --- Utility Functions ---
+        const shuffleArray = (array) => [...array].sort(() => Math.random() - 0.5);
+        const app = document.getElementById('app');
+
+        // --- Rendering Functions ---
+
+        function render() {
+            switch (state.gameMode) {
+                case 'flashcards':
+                    app.innerHTML = renderFlashcardMode();
+                    break;
+                case 'association_question':
+                case 'association_sentence':
+                    app.innerHTML = renderAssociationGame();
+                    break;
+                case 'guess_complement':
+                    app.innerHTML = renderGuessComplementGame();
+                    break;
+                case 'menu':
+                default:
+                    app.innerHTML = renderMainMenu();
+            }
+        }
+
+        function renderMainMenu() {
+            return `
+                <div class="text-center p-4">
+                    <h1 class="text-5xl font-bold text-slate-800 mb-3">Analisi Logica</h1>
+                    <h2 class="text-2xl text-slate-600 mb-12">Il Gioco dei Complementi</h2>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
+                        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                            <h3 class="text-2xl font-bold text-indigo-700 mb-3">Ripassa e Impara</h3>
+                            <p class="text-slate-600 mb-6">Usa le flashcard per memorizzare i complementi. Scegli da dove iniziare lo studio.</p>
+                             <div class="space-y-4">
+                                <button data-action="start-flashcards" data-mode="normal" class="w-full text-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition duration-300 transform hover:-translate-y-1">
+                                    Nome → Descrizione
+                                </button>
+                                 <button data-action="start-flashcards" data-mode="reverse" class="w-full text-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition duration-300 transform hover:-translate-y-1">
+                                    Descrizione → Nome
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+                             <h3 class="text-2xl font-bold text-teal-600 mb-3">Mettiti alla Prova</h3>
+                            <p class="text-slate-600 mb-6">Pensi di essere pronto? Sfida te stesso con i giochi di associazione e raggiungi il punteggio obiettivo!</p>
+                            <div class="space-y-4">
+                                <button data-action="start-game" data-mode="association_question" class="w-full text-lg bg-teal-500 hover:bg-teal-600 text-white font-semibold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition duration-300 transform hover:-translate-y-1">
+                                    Gioco: Associa la Domanda
+                                </button>
+                                <button data-action="start-game" data-mode="association_sentence" class="w-full text-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition duration-300 transform hover:-translate-y-1">
+                                    Gioco: Associa la Frase
+                                </button>
+                                <button data-action="start-game" data-mode="guess_complement" class="w-full text-lg bg-sky-500 hover:bg-sky-600 text-white font-semibold py-3 px-6 rounded-xl shadow-md hover:shadow-lg transition duration-300 transform hover:-translate-y-1">
+                                    Gioco: Indovina il Complemento
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderFlashcard(complement, isFlipped, studyMode) {
+             const renderExample = (example) => `<li>${example.replace(/<(.*?)>/g, '<strong class="text-indigo-700 font-semibold">$1</strong>')}</li>`;
+
+            const frontContent = studyMode === 'reverse' ? `
+                <div class="text-left w-full h-full flex flex-col p-4 overflow-y-auto">
+                    <div class="flex-grow">
+                        <p class="font-semibold text-slate-700 mb-2">Spiegazione:</p><p class="text-slate-600 mb-4">${complement.explanation}</p>
+                        <p class="font-semibold text-slate-700 mb-1">Domanda chiave: <span class="font-normal text-slate-600">${complement.keyQuestion}</span></p>
+                        <p class="font-semibold text-slate-700 mb-3">Preposizione: <span class="font-normal text-slate-600">${complement.preposition}</span></p>
+                        <p class="font-semibold text-slate-700 mb-2">Esempio:</p>
+                        <ul class="list-disc list-inside space-y-1 text-slate-600 mb-4">${renderExample(complement.examples[0] || 'N/A')}</ul>
+                        ${complement.note ? `<div class="mt-4 p-3 bg-amber-100 border-l-4 border-amber-500 rounded-r-lg"><p class="font-bold text-amber-800">Nota Bene:</p><p class="text-sm text-amber-700">${complement.note}</p></div>` : ''}
+                    </div>
+                    <p class="text-slate-500 mt-4 text-lg text-center">Clicca per scoprire la risposta</p>
+                </div>
+            ` : `
+                <div class="flex flex-col justify-center items-center text-center">
+                    <h3 class="text-4xl font-bold text-slate-800">${complement.name}</h3>
+                    <p class="text-slate-500 mt-4 text-lg">Clicca per scoprire di più</p>
+                </div>`;
+
+            const backContent = studyMode === 'reverse' ? `
+                <div class="flex flex-col justify-center items-center text-center">
+                    <h3 class="text-4xl font-bold text-indigo-600">${complement.name}</h3>
+                </div>
+            ` : `
+                <div class="text-left w-full h-full flex flex-col overflow-y-auto">
+                    <h3 class="text-3xl font-bold text-center mb-4 text-indigo-600">${complement.name}</h3>
+                    <div class="flex-grow">
+                        <p class="font-semibold text-slate-700 mb-2">Spiegazione:</p><p class="text-slate-600 mb-4">${complement.explanation}</p>
+                        <p class="font-semibold text-slate-700 mb-1">Domanda chiave: <span class="font-normal text-slate-600">${complement.keyQuestion}</span></p>
+                        <p class="font-semibold text-slate-700 mb-3">Preposizione: <span class="font-normal text-slate-600">${complement.preposition}</span></p>
+                        <p class="font-semibold text-slate-700 mb-2">Esempio:</p>
+                        <ul class="list-disc list-inside space-y-1 text-slate-600 mb-4">${renderExample(complement.examples[0] || 'N/A')}</ul>
+                        ${complement.note ? `<div class="mt-4 p-3 bg-amber-100 border-l-4 border-amber-500 rounded-r-lg"><p class="font-bold text-amber-800">Nota Bene:</p><p class="text-sm text-amber-700">${complement.note}</p></div>` : ''}
+                    </div>
+                </div>`;
+            
+            return `
+                <div class="w-full h-96 perspective-1000" data-action="flip-card">
+                    <div class="relative w-full h-full transition-transform duration-700 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}">
+                        <div class="absolute w-full h-full bg-white border-2 border-slate-200 rounded-2xl shadow-lg flex justify-center items-center cursor-pointer backface-hidden p-2">${frontContent}</div>
+                        <div class="absolute w-full h-full p-6 bg-white border-2 border-slate-200 rounded-2xl shadow-lg backface-hidden rotate-y-180 flex justify-center items-center">${backContent}</div>
+                    </div>
+                </div>`;
+        }
+
+        function renderFlashcardMode() {
+            const { shuffledComplements, currentIndex, isFlipped } = state.flashcard;
+            if (shuffledComplements.length === 0) return `<div>Caricamento...</div>`;
+            const complement = shuffledComplements[currentIndex];
+
+            return `
+                <div class="p-4">
+                    <div class="flex justify-between items-center mb-6">
+                        <button data-action="back-to-menu" class="flex items-center gap-2 text-indigo-600 hover:text-indigo-800 font-semibold transition">
+                            ${ICONS.home} <span>Menu</span>
+                        </button>
+                        <h2 class="text-3xl font-bold text-slate-700">Flashcard</h2>
+                        <span class="text-slate-600 font-medium text-lg">${currentIndex + 1} / ${shuffledComplements.length}</span>
+                    </div>
+                    
+                    ${renderFlashcard(complement, isFlipped, state.studyMode)}
+
+                    <div class="flex justify-center items-center gap-4 mt-6">
+                        <button data-action="prev-card" class="flex items-center gap-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3 px-8 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                            ${ICONS.arrowLeft} Precedente
+                        </button>
+                        <button data-action="next-card" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                            Prossima ${ICONS.arrowRight}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderGameFinished() {
+            const GOAL_SCORE = 25;
+            const { mistakes } = state.game;
+            const sortedMistakes = Object.entries(mistakes).sort(([, a], [, b]) => b - a);
+            return `
+                <div class="text-center p-4">
+                    <h2 class="text-4xl font-bold text-green-600 mb-4">Complimenti!</h2>
+                    <p class="text-xl text-slate-700 mb-2">Hai raggiunto ${GOAL_SCORE} punti!</p>
+                    <p class="text-slate-600 mb-8">Continua così per padroneggiare l'analisi logica.</p>
+                    
+                    ${sortedMistakes.length > 0 ? `
+                        <div class="my-8 text-left max-w-md mx-auto bg-slate-100 p-4 rounded-lg">
+                            <h3 class="font-bold text-slate-800 text-lg mb-3">Rivedi questi complementi:</h3>
+                            <ul class="space-y-2">
+                                ${sortedMistakes.map(([id, count]) => {
+                                    const complement = COMPLEMENTS_DATA.find(c => c.id === parseInt(id));
+                                    return `<li class="text-slate-700"><strong>${complement?.name}</strong> (sbagliato ${count} ${count > 1 ? 'volte' : 'volta'})</li>`;
+                                }).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="flex justify-center gap-4 mt-8">
+                        <button data-action="reset-game" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-full shadow-lg transition">
+                            Gioca Ancora
+                        </button>
+                        <button data-action="back-to-menu" class="flex items-center gap-2 text-indigo-600 hover:text-indigo-800 font-semibold py-3 px-6 rounded-full">
+                            ${ICONS.home} Menu
+                        </button>
+                    </div>
+                </div>`;
+        }
+
+        function renderAssociationGame() {
+            const { round, score, isFinished, isAnswered, selectedAnswerId } = state.game;
+            const GOAL_SCORE = 25;
+            
+            if (isFinished) return renderGameFinished();
+            if (!round) return `<div>Caricamento...</div>`;
+            
+            const getButtonClass = (optionId) => {
+                if (!isAnswered) return "bg-white hover:bg-slate-100 border-slate-300";
+                if (optionId === round.correctAnswerId) return "bg-green-100 border-green-500 text-green-800";
+                if (optionId === selectedAnswerId) return "bg-red-100 border-red-500 text-red-800";
+                return "bg-slate-100 border-slate-300 opacity-60";
+            };
+
+            const getIcon = (optionId) => {
+                if (!isAnswered) return '';
+                if (optionId === round.correctAnswerId) return ICONS.check;
+                if (optionId === selectedAnswerId) return ICONS.x;
+                return '';
+            };
+
+            return `
+                <div class="p-4">
+                    <div class="flex justify-between items-center mb-6">
+                        <button data-action="back-to-menu" class="flex items-center gap-2 text-indigo-600 hover:text-indigo-800 font-semibold transition">${ICONS.home}</button>
+                        <div class="text-center">
+                            <div class="text-xl font-bold text-slate-800">Punteggio: ${score}</div>
+                            <div class="text-sm text-slate-500">Obiettivo: ${GOAL_SCORE}</div>
+                        </div>
+                        <button data-action="reset-game" title="Ricomincia" class="text-slate-500 hover:text-indigo-600 transition">${ICONS.refresh}</button>
+                    </div>
+
+                    <div class="bg-slate-100 p-6 rounded-2xl mb-8 text-center min-h-[8rem] flex justify-center items-center">
+                        <p class="text-2xl font-medium text-slate-800">${round.question}</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${round.options.map(option => `
+                            <button data-action="answer" data-id="${option.id}" ${isAnswered ? 'disabled' : ''} class="p-4 rounded-xl text-left border-2 transition duration-200 flex justify-between items-center text-lg ${getButtonClass(option.id)}">
+                                <span class="font-semibold">${option.name}</span>
+                                <span class="text-2xl">${getIcon(option.id)}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    ${isAnswered && state.game.isCorrect ? `
+                        <div class="mt-8 text-center">
+                             <button data-action="next-round" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition flex items-center gap-2 mx-auto">
+                                Prossima ${ICONS.arrowRight}
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>`;
+        }
+        
+        function renderGuessComplementGame() {
+            const { round, score, isFinished, isAnswered, isCorrect } = state.game;
+            const GOAL_SCORE = 25;
+
+            if (isFinished) return renderGameFinished();
+            if (!round) return `<div>Caricamento...</div>`;
+
+            const getFeedbackClass = () => {
+                if (!isAnswered) return 'hidden';
+                return isCorrect ? 'bg-green-100 border-green-500 text-green-800' : 'bg-red-100 border-red-500 text-red-800';
+            };
+            
+            const getFeedbackText = () => {
+                if (!isAnswered) return '';
+                return isCorrect ? 'Corretto!' : 'Sbagliato!';
+            };
+
+            return `
+                <div class="p-4">
+                    <div class="flex justify-between items-center mb-6">
+                        <button data-action="back-to-menu" class="flex items-center gap-2 text-indigo-600 hover:text-indigo-800 font-semibold transition">${ICONS.home}</button>
+                        <div class="text-center">
+                            <div class="text-xl font-bold text-slate-800">Punteggio: ${score}</div>
+                            <div class="text-sm text-slate-500">Obiettivo: ${GOAL_SCORE}</div>
+                        </div>
+                        <button data-action="reset-game" title="Ricomincia" class="text-slate-500 hover:text-indigo-600 transition">${ICONS.refresh}</button>
+                    </div>
+
+                    <div class="bg-slate-100 p-6 rounded-2xl mb-8 text-center min-h-[8rem] flex justify-center items-center">
+                        <p class="text-2xl font-medium text-slate-800">${round.question}</p>
+                    </div>
+
+                    <div class="max-w-md mx-auto">
+                        <div class="flex flex-col sm:flex-row items-center gap-4">
+                            <select id="complement-select" ${isAnswered ? 'disabled' : ''} class="block w-full p-4 text-lg border-slate-300 rounded-xl shadow-sm focus:ring-indigo-500 focus:border-indigo-500 bg-white">
+                                <option value="">-- Seleziona un complemento --</option>
+                                ${COMPLEMENTS_DATA.sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+                            </select>
+                            ${!isAnswered ? `
+                            <button data-action="confirm-guess" class="w-full sm:w-auto flex-shrink-0 bg-teal-500 hover:bg-teal-600 text-white font-bold py-4 px-8 rounded-xl shadow-lg transition">
+                                Conferma
+                            </button>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    ${isAnswered && isCorrect ? `
+                        <div class="mt-8 text-center">
+                             <div class="p-4 rounded-lg mb-4 text-lg font-semibold max-w-md mx-auto ${getFeedbackClass()}">${getFeedbackText()}</div>
+                            <button data-action="next-round" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition flex items-center gap-2 mx-auto">
+                                Prossima ${ICONS.arrowRight}
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderErrorModal(complement) {
+            const modal = document.createElement('div');
+            modal.id = 'error-modal';
+            modal.className = "fixed inset-0 bg-black bg-opacity-60 flex justify-center items-center z-50 p-4";
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg relative p-6">
+                    <div class="max-h-[80vh] overflow-y-auto">
+                        <h3 class="text-2xl font-bold text-center mb-4 text-red-600">Ops! Risposta Sbagliata</h3>
+                         <p class="text-center text-slate-600 mb-4">Ripassiamo insieme il complemento corretto.</p>
+                        ${renderFlashcard(complement, true, 'normal')}
+                    </div>
+                     <button data-action="next-round" class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg">
+                        Continua a giocare
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function renderGuessErrorModal(wrongComplement, correctComplement) {
+            const modal = document.createElement('div');
+            modal.id = 'error-modal';
+            modal.className = "fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center z-50 p-4";
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl relative p-4 md:p-6">
+                    <div class="text-center mb-4">
+                        <h3 class="text-3xl font-bold text-red-600">Ops! Risposta Sbagliata</h3>
+                        <p class="text-slate-600 mt-1">Confrontiamo il complemento che hai scelto con quello corretto.</p>
+                    </div>
+                    <div class="max-h-[70vh] overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 px-2">
+                        <div>
+                            <h4 class="text-xl font-bold text-center mb-2 text-slate-800">La tua scelta: <span class="text-red-600">${wrongComplement.name}</span></h4>
+                            ${renderFlashcard(wrongComplement, true, 'normal')}
+                        </div>
+                        <div>
+                             <h4 class="text-xl font-bold text-center mb-2 text-slate-800">Risposta corretta: <span class="text-green-600">${correctComplement.name}</span></h4>
+                            ${renderFlashcard(correctComplement, true, 'normal')}
+                        </div>
+                    </div>
+                    <button data-action="next-round" class="mt-6 w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg">
+                        Continua a giocare
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // --- Logic and Event Handlers ---
+
+        function handleStartFlashcards(mode) {
+            state.gameMode = 'flashcards';
+            state.studyMode = mode;
+            state.flashcard = {
+                shuffledComplements: shuffleArray(COMPLEMENTS_DATA),
+                currentIndex: 0,
+                isFlipped: false,
+            };
+            render();
+        }
+        
+        function handleStartGame(mode) {
+            state.gameMode = mode;
+            if (mode === 'association_question') state.game.mode = 'question';
+            else state.game.mode = 'sentence';
+            resetGame();
+        }
+
+        function nextFlashcard() {
+            state.flashcard.isFlipped = false;
+            setTimeout(() => {
+                state.flashcard.currentIndex = (state.flashcard.currentIndex + 1) % state.flashcard.shuffledComplements.length;
+                render();
+            }, 150);
+        }
+
+        function prevFlashcard() {
+            state.flashcard.isFlipped = false;
+            setTimeout(() => {
+                state.flashcard.currentIndex = (state.flashcard.currentIndex - 1 + state.flashcard.shuffledComplements.length) % state.flashcard.shuffledComplements.length;
+                render();
+            }, 150);
+        }
+
+        const DISTRACTOR_GROUPS = {
+            luogo: [8, 9, 10, 11], tempo: [14, 15], causa_fine: [18, 19],
+            origine_agente: [7, 12, 13], specificazione_vari: [2, 3, 23, 12],
+            modo_predicativo: [17, 30, 31], paragone_partitivo: [5, 4]
+        };
+        const findGroupKey = (id) => {
+            for (const key in DISTRACTOR_GROUPS) if (DISTRACTOR_GROUPS[key].includes(id)) return key;
+            return null;
+        };
+
+        function generateAssociationRound() {
+            const mode = state.game.mode;
+            const complementsWithExamples = COMPLEMENTS_DATA.filter(c => mode === 'question' || c.examples.length > 0);
+            const correctAnswer = complementsWithExamples[Math.floor(Math.random() * complementsWithExamples.length)];
+
+            let question = (mode === 'question')
+                ? correctAnswer.keyQuestion
+                : correctAnswer.examples[Math.floor(Math.random() * correctAnswer.examples.length)]
+                    .replace(/<(.*?)>/g, '<strong class="font-semibold text-indigo-700">$1</strong>');
+            
+            const distractorGroupKey = findGroupKey(correctAnswer.id);
+            let distractors = [];
+            if (distractorGroupKey) {
+                const group = DISTRACTOR_GROUPS[distractorGroupKey];
+                distractors = shuffleArray(COMPLEMENTS_DATA.filter(c => group.includes(c.id) && c.id !== correctAnswer.id));
+            }
+
+            const remainingNeeded = 3 - distractors.length;
+            if (remainingNeeded > 0) {
+                const remaining = COMPLEMENTS_DATA.filter(c => c.id !== correctAnswer.id && !distractors.some(d => d.id === c.id));
+                distractors.push(...shuffleArray(remaining).slice(0, remainingNeeded));
+            }
+            
+            const wrongOptions = distractors.slice(0, 3);
+            return { question, options: shuffleArray([correctAnswer, ...wrongOptions]), correctAnswerId: correctAnswer.id };
+        }
+
+        function startNewRound() {
+            const modal = document.getElementById('error-modal');
+            if (modal) modal.remove();
+            
+            state.game.isAnswered = false;
+            state.game.selectedAnswerId = null;
+            state.game.isCorrect = null;
+            state.game.round = generateAssociationRound();
+            render();
+        }
+
+        function handleAnswer(id) {
+            if (state.game.isAnswered) return;
+            
+            state.game.isAnswered = true;
+            state.game.selectedAnswerId = id;
+
+            if (id === state.game.round.correctAnswerId) {
+                state.game.isCorrect = true;
+                state.game.score += 1;
+                if (state.game.score >= 25) {
+                    state.game.isFinished = true;
+                }
+            } else {
+                state.game.isCorrect = false;
+                state.game.score = Math.max(0, state.game.score - 2);
+                const correctId = state.game.round.correctAnswerId;
+                state.game.mistakes[correctId] = (state.game.mistakes[correctId] || 0) + 1;
+                
+                const correctComp = COMPLEMENTS_DATA.find(c => c.id === correctId);
+                setTimeout(() => renderErrorModal(correctComp), 500);
+            }
+            render();
+        }
+
+        function handleGuessConfirm() {
+            if (state.game.isAnswered) return;
+            const select = document.getElementById('complement-select');
+            const selectedId = parseInt(select.value);
+
+            if (!selectedId) return;
+
+            state.game.isAnswered = true;
+            state.game.selectedAnswerId = selectedId;
+
+            if (selectedId === state.game.round.correctAnswerId) {
+                state.game.isCorrect = true;
+                state.game.score += 1;
+                if (state.game.score >= 25) {
+                    state.game.isFinished = true;
+                }
+            } else {
+                state.game.isCorrect = false;
+                state.game.score = Math.max(0, state.game.score - 2);
+                const correctId = state.game.round.correctAnswerId;
+                state.game.mistakes[correctId] = (state.game.mistakes[correctId] || 0) + 1;
+                
+                const correctComp = COMPLEMENTS_DATA.find(c => c.id === correctId);
+                const wrongComp = COMPLEMENTS_DATA.find(c => c.id === selectedId);
+
+                setTimeout(() => renderGuessErrorModal(wrongComp, correctComp), 500);
+            }
+            render();
+        }
+
+        function resetGame() {
+            state.game = {
+                ...state.game,
+                score: 0,
+                isFinished: false,
+                mistakes: {},
+            };
+            startNewRound();
+        }
+        
+        // --- Event Delegation ---
+        document.body.addEventListener('click', (e) => {
+            const target = e.target.closest('[data-action]');
+            if (!target) return;
+
+            const action = target.dataset.action;
+
+            switch(action) {
+                case 'start-flashcards':
+                    handleStartFlashcards(target.dataset.mode);
+                    break;
+                case 'start-game':
+                    handleStartGame(target.dataset.mode);
+                    break;
+                case 'back-to-menu':
+                    state.gameMode = 'menu';
+                    render();
+                    break;
+                case 'flip-card':
+                    state.flashcard.isFlipped = !state.flashcard.isFlipped;
+                    const rotator = target.closest('.perspective-1000').querySelector('.transform-style-3d');
+                    if (rotator) {
+                        rotator.classList.toggle('rotate-y-180', state.flashcard.isFlipped);
+                    }
+                    break;
+                case 'next-card':
+                    nextFlashcard();
+                    break;
+                case 'prev-card':
+                    prevFlashcard();
+                    break;
+                case 'reset-game':
+                    resetGame();
+                    break;
+                case 'next-round':
+                    startNewRound();
+                    break;
+                case 'answer':
+                    handleAnswer(parseInt(target.dataset.id));
+                    break;
+                case 'confirm-guess':
+                    handleGuessConfirm();
+                    break;
+            }
+        });
+
+        // --- Initial Load ---
+        render();
+
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
